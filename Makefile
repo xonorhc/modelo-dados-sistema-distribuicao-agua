@@ -1,29 +1,38 @@
+SHELL := /usr/bin/env bash
+
 COMPOSE ?= docker compose
+COMPOSE_FILE ?= compose.yaml
+
+-include Makefile.local
+
+COMPOSE_CMD = $(COMPOSE) -f $(COMPOSE_FILE)
+COMPOSE_RUN = $(COMPOSE_CMD) run --rm
+
 SERVICE ?= db
-DATA_DIR ?= ./pgdata_sistema_agua
+DATA_DIR ?= ./pgdata
 
 build:
-	$(COMPOSE) build --no-cache
+	$(COMPOSE_CMD) build --no-cache
 
 up:
-	$(COMPOSE) up -d
+	$(COMPOSE_CMD) up -d db
 
 down:
-	$(COMPOSE) down
+	$(COMPOSE_CMD) down
 
 restart:
-	$(COMPOSE) restart
+	$(COMPOSE_CMD) restart
 
 ps:
-	$(COMPOSE) ps
+	$(COMPOSE_CMD) ps
 
 logs:
-	$(COMPOSE) logs -f
+	$(COMPOSE_CMD) logs -f db
 
 psql:
-	$(COMPOSE) exec $(SERVICE) psql -U $$DB_USER -d $$DB_NAME
+	$(COMPOSE_CMD) exec $(SERVICE) psql -U $$DB_USER -d $$DB_NAME
 
 reset:
-	$(COMPOSE) down -v
-	docker run --rm -v $(PWD):/app busybox rm -rf /app/$(DATA_DIR)
-	$(COMPOSE) up -d
+	$(COMPOSE_CMD) down -v
+	sudo rm -rf $(DATA_DIR)
+	$(COMPOSE_CMD) up -d db

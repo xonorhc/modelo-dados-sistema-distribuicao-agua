@@ -1,11 +1,11 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS sistema_agua.ativo_poligonal (
-    latitude numeric(9, 7) GENERATED ALWAYS AS (ST_Y (ST_CENTROID (geom))) STORED,
-    longitude numeric(10, 7) GENERATED ALWAYS AS (ST_X (ST_CENTROID (geom))) STORED,
-    geom geometry(polygon, 4674),
-    area numeric GENERATED ALWAYS AS (round(ST_AREA (geom::geography)::numeric, 2)) STORED,
-    perimetro numeric GENERATED ALWAYS AS (round(ST_PERIMETER (geom::geography)::numeric, 2)) STORED
+    latitude numeric(10, 7) GENERATED ALWAYS AS (st_y(st_centroid(geom))) STORED,
+    longitude numeric(10, 7) GENERATED ALWAYS AS (st_x(st_centroid(geom))) STORED,
+    geom GEOMETRY (POLYGON, 4674),
+    area numeric GENERATED ALWAYS AS (round(st_area(geom::geography)::numeric, 2)) STORED,
+    perimetro numeric GENERATED ALWAYS AS (round(st_perimeter(geom::geography)::numeric, 2)) STORED
 )
 INHERITS (
     sistema_agua.ativo

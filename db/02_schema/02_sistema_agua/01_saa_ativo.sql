@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS sistema_agua.ativo (
     -- Dados espaciais
     fonte_espacial smallint DEFAULT 0,
     confiabilidade_espacial smallint DEFAULT 0,
-    latitude numeric(9, 7),
+    latitude numeric(10, 7),
     longitude numeric(10, 7),
     altitude numeric(6, 3),
     -- Auditoria

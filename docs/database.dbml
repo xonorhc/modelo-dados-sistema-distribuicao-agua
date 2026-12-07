@@ -1,0 +1,139 @@
+Project postgis_sistema_agua {
+  database_type: 'PostgreSQL'
+  Note: 'Modelo de dados geoespacial para sistemas de distribuição de água.'
+}
+
+TablePartial template_catalogo {
+  codigo smallint [pk]
+  descricao varchar(64) [not null]
+  detalhes varchar(255)
+}
+
+Table catalogo.status { ~template_catalogo }
+// records catalogo.status(codigo, descricao) {
+//   0, 'Desconhecido'
+//   1, 'Planejado'
+//   2, 'Aprovado'
+//   3, 'Em Implantação'
+//   4, 'Operacional'
+//   5, 'Em Desativação'
+//   6, 'Abandonado'
+//   7, 'Desativado'
+//   8, 'Removido'
+//   9, 'Fora de Operação'
+// }
+
+Table catalogo.proprietario { ~template_catalogo }
+// records catalogo.proprietario(codigo, descricao) {
+//   1, 'Concessionária'
+//   2, 'Particular'
+//   3, 'Outros'
+// }
+
+Table catalogo.responsavel_manutencao { ~template_catalogo }
+// records catalogo.responsavel_manutencao(codigo, descricao) {
+//   1, 'Concessionária'
+//   2, 'Particular'
+//   3, 'Outros'
+// }
+
+Table catalogo.fonte_espacial { ~template_catalogo }
+// records catalogo.fonte_espacial(codigo, descricao) {
+//   0, 'Desconhecido'
+//   1, 'As Built'
+//   2, 'CAD'
+//   3, 'Digitalizado'
+//   4, 'Levantamento GNSS/GPS'
+//   5, 'Croqui de Campo'
+// }
+
+Table catalogo.confiabilidade_espacial { ~template_catalogo }
+// records catalogo.confiabilidade_espacial(codigo, descricao) {
+//   0, 'Desconhecida'
+//   1, 'Alta'
+//   2, 'Média'
+//   3, 'Baixa'
+// }
+
+Table catalogo.qualidade_agua { ~template_catalogo }
+Table catalogo.material { ~template_catalogo }
+Table catalogo.diametro { ~template_catalogo }
+
+TablePartial template_ativo {
+  // Identificador global único
+  id_global uuid [unique, not null, default: `gen_random_uuid()`]
+  // Identificadores internos
+  id_objeto bigserial [pk]
+  id_ativo varchar(64)
+  tipo_ativo smallint [default: 0]
+  nome varchar(64)
+  // Ciclo de vida
+  situacao smallint [not null, default: 4, ref: > catalogo.status.codigo]
+  data_instalacao date
+  data_operacao date
+  data_desativacao date
+  proprietario smallint [default: 1, ref: > catalogo.proprietario.codigo]
+  responsavel_manutencao smallint [default: 1, ref: > catalogo.responsavel_manutencao.codigo]
+  observacoes varchar(2000)
+  // Auditoria
+  criado_por varchar(64) [default: `current_user`]
+  criado_em timestamp [default: `now()`]
+  atualizado_por varchar(64)
+  atualizado_em timestamp
+}
+
+TablePartial template_ativo_pontual {
+  // Dados espaciais
+  fonte_espacial smallint [default: 0, ref: > catalogo.fonte_espacial.codigo]
+  confiabilidade_espacial smallint [default: 0, ref: > catalogo.confiabilidade_espacial.codigo]
+  latitude numeric(9, 7) // GENERATED ALWAYS AS (ST_Y (geom)) STORED
+  longitude numeric(10, 7) // GENERATED ALWAYS AS (ST_X (geom)) STORED
+  altitude numeric(6, 3)
+  geom geometry(point, 4674)
+  rotacao_simbolo smallint // [check: `rotacao between 0 and 359`]
+  indexes {
+    geom [type: gist]
+  }
+}
+
+TablePartial template_ativo_linear {
+  // Dados espaciais
+  fonte_espacial smallint [default: 0, ref: > catalogo.fonte_espacial.codigo]
+  confiabilidade_espacial smallint [default: 0, ref: > catalogo.confiabilidade_espacial.codigo]
+  latitude numeric(9, 7) // GENERATED ALWAYS AS (ST_Y (ST_POINTONSURFACE (geom))) STORED
+  longitude numeric(10, 7) // GENERATED ALWAYS AS (ST_X (ST_POINTONSURFACE (geom))) STORED
+  altitude numeric(6, 3)
+  geom geometry(linestring, 4674)
+  comprimento numeric // GENERATED ALWAYS AS (round(ST_LENGTH (geom::geography)::numeric, 2)) STORED
+  indexes {
+    geom [type: gist]
+    comprimento
+  }
+}
+
+TablePartial template_ativo_poligonal {
+  // Dados espaciais
+  fonte_espacial smallint [default: 0, ref: > catalogo.fonte_espacial.codigo]
+  confiabilidade_espacial smallint [default: 0, ref: > catalogo.confiabilidade_espacial.codigo]
+  latitude numeric(9, 7) // GENERATED ALWAYS AS (ST_Y (ST_CENTROID (geom))) STORED
+  longitude numeric(10, 7) // GENERATED ALWAYS AS (ST_X (ST_CENTROID (geom))) STORED
+  altitude numeric(6, 3)
+  geom geometry(polygon, 4674)
+  area numeric // GENERATED ALWAYS AS (round(ST_AREA (geom::geography)::numeric, 2)) STORED
+  perimetro numeric // GENERATED ALWAYS AS (round(ST_PERIMETER (geom::geography)::numeric, 2)) STORED
+  indexes {
+    geom [type: gist]
+    (area, perimetro)
+  }
+}
+
+Table sistema_agua.tubulacao {
+  ~template_ativo
+  ~template_ativo_linear
+  tipo_agua smallint [ref: > catalogo.qualidade_agua.codigo]
+  material smallint [ref: > catalogo.material.codigo]
+  diametro smallint [ref: > catalogo.diametro.codigo]
+  profundidade numeric(3, 2) // [check: `profundidade between 0 and 9`]
+  comprimento_medido numeric // [check: `comprimento_medido > 0`]
+  fio_rastreador boolean [default: false]
+}
